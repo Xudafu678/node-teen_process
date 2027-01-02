@@ -178,14 +178,15 @@ describe('SubProcess', function () {
 
       s = new SubProcess('blargimarg', [], {cwd: __dirname});
       const startPromise = s.start(0);
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      resolveStat({isDirectory: () => true});
-
-      await assert.rejects(startPromise, (err: NodeJS.ErrnoException) => {
+      const rejection = assert.rejects(startPromise, (err: NodeJS.ErrnoException) => {
         assert.strictEqual(err.code, 'ENOENT');
         assert.match(err.message, /not found/i);
         return true;
       });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      resolveStat({isDirectory: () => true});
+
+      await rejection;
       assert.strictEqual(s.isRunning, false);
     });
     it('should reject with ENOENT instead of start timeout when fs.stat outlasts timeoutMs', async function (t) {
@@ -197,14 +198,15 @@ describe('SubProcess', function () {
 
       s = new SubProcess('blargimarg', [], {cwd: path.join(__dirname, 'missing-cwd')});
       const startPromise = s.start(() => false, 10);
-      await new Promise((resolve) => setTimeout(resolve, 30));
-      rejectStat(Object.assign(new Error('ENOENT'), {code: 'ENOENT'}));
-
-      await assert.rejects(startPromise, (err: NodeJS.ErrnoException) => {
+      const rejection = assert.rejects(startPromise, (err: NodeJS.ErrnoException) => {
         assert.strictEqual(err.code, 'ENOENT');
         assert.match(err.message, /working directory.*does not exist/i);
         return true;
       });
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      rejectStat(Object.assign(new Error('ENOENT'), {code: 'ENOENT'}));
+
+      await rejection;
       assert.strictEqual(s.isRunning, false);
     });
     it('should not rewrite an ENOENT error thrown by a custom startDetector', async function () {
